@@ -18,14 +18,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 30s
     networks:
       - ghost-net
 
   backend:
-  image: ghcr.io/acharj1296/clone-backend:latest
-  build:
-    context: ./backend
-    dockerfile: Dockerfile
+    image: ghcr.io/achari1296/clone-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -54,10 +52,7 @@ services:
       - ghost-net
 
   frontend:
-  image: ghcr.io/acharj1296/clone-frontend:latest
-  build:
-    context: ./frontend
-    dockerfile: Dockerfile
+    image: ghcr.io/achari1296/clone-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
