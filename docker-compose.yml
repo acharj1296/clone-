@@ -1,3 +1,4 @@
+
 services:
   mysql:
     image: mysql:8.4
@@ -11,14 +12,20 @@ services:
       - mysql_data:/var/lib/mysql
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h localhost -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent
       interval: 10s
       timeout: 5s
       retries: 12
-    networks: [ghost-net]
+    networks:
+      - ghost-net
 
   backend:
-    build: ./backend
+    image: ghcr.io/achari1296/clone-backend:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     restart: unless-stopped
     environment:
       PORT: 4000
@@ -40,13 +47,19 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    networks: [ghost-net]
+    networks:
+      - ghost-net
 
   frontend:
-    build: ./frontend
+    image: ghcr.io/achari1296/clone-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     restart: unless-stopped
-    depends_on: [backend]
-    networks: [ghost-net]
+    depends_on:
+      - backend
+    networks:
+      - ghost-net
 
   nginx:
     image: nginx:1.27-alpine
@@ -55,8 +68,11 @@ services:
       - "8081:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on: [frontend, backend]
-    networks: [ghost-net]
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - ghost-net
 
 networks:
   ghost-net:
