@@ -1,13 +1,15 @@
 
-name: Docker Image CI - GHCR
+name: Ghost Browser Docker CI/CD
 
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,7 @@ permissions:
 
 jobs:
   docker:
-    name: Build and Push Docker Images
+    name: Build and Publish Docker Images
     runs-on: ubuntu-latest
 
     steps:
@@ -34,9 +36,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build Docker Images
-        run: docker compose build
+      - name: Build Backend and Frontend
+        run: |
+          docker compose build backend frontend
 
-      - name: Push Docker Images to GHCR
+      - name: Push Backend and Frontend
         if: github.event_name != 'pull_request'
-        run: docker compose push
+        run: |
+          docker compose push backend frontend
+
+      - name: Deployment Complete
+        if: success()
+        run: echo "Docker images successfully published to GHCR!"
