@@ -1,0 +1,68 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ghost_browser}
+      MYSQL_USER: ${MYSQL_USER:-ghost}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [ghost-net]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-ghost_browser}
+      DB_USER: ${MYSQL_USER:-ghost}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      MAX_BROWSERS_PER_USER: ${MAX_BROWSERS_PER_USER:-10}
+      BROWSER_IMAGE: ${BROWSER_IMAGE:-lscr.io/linuxserver/chromium:latest}
+      TZ: ${TZ:-Asia/Kolkata}
+      DOCKER_NETWORK: ghost-net
+      BROWSER_MEMORY_MB: 1536
+      BROWSER_CPUS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - browser_data:/data/browser-profiles
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [ghost-net]
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on: [backend]
+    networks: [ghost-net]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [frontend, backend]
+    networks: [ghost-net]
+
+networks:
+  ghost-net:
+    name: ghost-net
+    driver: bridge
+
+volumes:
+  mysql_data:
+  browser_data:
