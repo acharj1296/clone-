@@ -23,7 +23,7 @@ services:
       - ghost-net
 
   backend:
-    image: ghcr.io/achari1296/clone-backend:latest
+    image: ghcr.io/${IMAGE_OWNER:-acharj1296}/clone-backend:latest
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -52,7 +52,7 @@ services:
       - ghost-net
 
   frontend:
-    image: ghcr.io/achari1296/clone-frontend:latest
+    image: ghcr.io/${IMAGE_OWNER:-acharj1296}/clone-frontend:latest
     build:
       context: ./frontend
       dockerfile: Dockerfile
